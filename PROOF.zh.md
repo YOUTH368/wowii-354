@@ -27,7 +27,7 @@
 
 因此两侧相差 (5m−1)−(4m+3)=m−4。m=5 时得到 57 点树，左边为 23，右边为 24；所有 m≥5 都给出反例，差值随 m 增长。未声称 57 是最小顶点数。
 
-对于 m=5，Lean 中的 `Wowii354.counterexample_exact`、`Wowii354.totalDominationNumber_eq` 和 `Wowii354.components_exact` 已形式化两个中心、全支配数恰为 23、连通分量数恰为 24。参数化无穷族仍是上面的纸面证明，不包含在这些 Lean 声明中。Python 脚本只提供可选的独立交叉检查，不是 Lean 证明的依赖。
+对于 m=5，Lean 中的 `Wowii354.counterexample_exact`、`Wowii354.totalDominationNumber_eq` 和 `Wowii354.components_exact` 已形式化两个中心、全支配数恰为 23、连通分量数恰为 24。参数化无穷族另见 `WOWII354Family.lean`。Lean 以 `m ≥ 0` 为索引，对应本文分支数 `q = m + 2`；`exact_components` 与 `totalDominationNumber_eq` 分别验证精确分量数和全支配数，`every_large_member` 与 `unbounded_exact` 验证每个 `q ≥ 5` 都构成反例，且差值无界。Python 脚本只提供可选的独立交叉检查，不是 Lean 证明的依赖。
 
 ## 相关工作与版本差异
 

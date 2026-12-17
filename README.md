@@ -6,7 +6,13 @@ The original Lean theorem `Wowii354.counterexample` proves the strict failure of
 
 The [official UHD JSON entry](https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/files/conjectures.json) explicitly includes the factor ½. Gebendorfer’s [§6](https://doi.org/10.5281/zenodo.21553771) refutes the factor-1 version; its five-vertex example attains equality for the current factor-½ statement, so it is not a counterexample to that statement. We do not claim priority or minimum order.
 
-See [the original catalogue](https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html), [the mathematical proof and infinite family](PROOF.zh.md), and [the optional Python cross-check](verify354.py). The fixed 57-vertex result does not depend on Python. The infinite family is still a paper proof, not covered by these Lean declarations. No minimal-order claim is made.
+See [the original catalogue](https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/index.html), [the mathematical proof and infinite family](PROOF.zh.md), and [the optional Python cross-check](verify354.py). The fixed 57-vertex result does not depend on Python. The separate [family module](WOWII354Family.lean) now also proves the unbounded gap, without depending on the fixed graph or the Python check. No minimal-order claim is made.
+
+## The infinite family is also formalized
+
+For every integer q ≥ 2 there is a tree with 11q + 2 vertices and two centers. Its degree-two open-neighborhood induced subgraph has exactly 5q − 1 components, and its total domination number is exactly 4q + 3. For q ≥ 5 it refutes the factor-½ catalogue inequality; the gap is q − 4 and is unbounded. The Lean index is m = q − 2.
+
+`Wowii354Family.exact_components` and `Wowii354Family.totalDominationNumber_eq` check the two exact invariants; `Wowii354Family.every_large_member`, `Wowii354Family.catalogue354_false`, and `Wowii354Family.unbounded_exact` give the refutation and quantitative consequence. These declarations use actual Mathlib trees, centers, degrees, and connected components. The independent strict replay checked the exact same source; all printed axioms are `propext`, `Classical.choice`, and `Quot.sound`. The q = 5 member has 57 vertices; the repository does not claim smallest order, priority, or a Lean isomorphism between the two modules' vertex models.
 
 ## Construction for reviewers
 
@@ -19,10 +25,11 @@ Install elan. From this directory:
 ```sh
 lake update
 lake exe cache get
-lake env lean -DwarningAsError=true WOWII354.lean
+lake env lean -j1 -DElab.async=false -DwarningAsError=true WOWII354.lean
+lake env lean -j1 -DElab.async=false -DwarningAsError=true WOWII354Family.lean
 python3 verify354.py
 ```
 
-Only the Lean command is needed to verify the exact finite theorems. The Python command is optional.
+The two Lean commands verify the finite and parameterized theorems. The Python command is optional.
 
 Lean is pinned to 4.33.1 and Mathlib to 0df444a360eaa60ab8c11dca51a86af692955474. Code is MIT; the mathematical write-up is CC BY 4.0.
