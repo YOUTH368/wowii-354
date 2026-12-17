@@ -283,3 +283,125 @@ theorem counterexample :
 end Wowii354
 
 #print axioms Wowii354.counterexample
+
+namespace Wowii354
+open SimpleGraph
+
+set_option maxRecDepth 10000
+set_option maxHeartbeats 0
+
+-- These 23 test vertices have disjoint open neighborhoods. The list consists
+-- of the 20 terminal leaves, the extended arm's d, the hub and its first group.
+private def lowerTests : Finset V := {0, 1, 9, 10, 14, 15, 19, 20, 24, 25, 29, 30, 34, 35, 39, 40, 44, 45, 49, 50, 54, 55, 56}
+private def lowerTestOf : V → V := ![1, 0, 0, 0, 0, 0, 1, 10, 9, 56, 0, 1, 15, 14, 0, 0, 0, 20, 19, 0, 0, 0, 25, 24, 0, 0, 0, 30, 29, 0, 0, 0, 35, 34, 0, 0, 0, 40, 39, 0, 0, 0, 45, 44, 0, 0, 0, 50, 49, 0, 0, 0, 55, 54, 0, 0, 9]
+
+private theorem lowerTests_card : lowerTests.card = 23 := by decide +kernel
+private theorem lowerTestOf_cert : ∀ t v : V, t ∈ lowerTests → G.Adj t v → lowerTestOf v = t := by
+  decide +kernel
+
+/-- Every total dominating set of this same 57-vertex graph has at least 23
+vertices. This uses a disjoint-neighborhood certificate, not enumeration of sets. -/
+theorem totalDom_lower (d : Finset V) (hd : ∀ v : V, ∃ u ∈ d, G.Adj v u) : 23 ≤ d.card := by
+  classical
+  choose f hf hadj using hd
+  let φ : lowerTests → d := fun t => ⟨f t.val, hf t.val⟩
+  have hφ : Function.Injective φ := by
+    intro t u h
+    have he : f t.val = f u.val := congrArg Subtype.val h
+    apply Subtype.ext
+    calc
+      t.val = lowerTestOf (f t.val) := (lowerTestOf_cert t.val _ t.prop (hadj t.val)).symm
+      _ = lowerTestOf (f u.val) := congrArg lowerTestOf he
+      _ = u.val := lowerTestOf_cert u.val _ u.prop (hadj u.val)
+  have hb := Nat.card_le_card_of_injective φ hφ
+  simpa only [Nat.card_eq_fintype_card, Fintype.card_coe, lowerTests_card] using hb
+
+/-- The witness realizes the exact total domination number, expressed without
+imposing any auxiliary definition of minimum on graphs without such a set. -/
+theorem totalDom_exact :
+    (∃ d : Finset V, d.card = 23 ∧ ∀ v : V, ∃ u ∈ d, G.Adj v u) ∧
+      (∀ d : Finset V, (∀ v : V, ∃ u ∈ d, G.Adj v u) → 23 ≤ d.card) :=
+  ⟨⟨D, D_card, totalDom_cert⟩, totalDom_lower⟩
+
+/-- The minimum of the realized total dominating set sizes. -/
+noncomputable def totalDominationNumber : ℕ :=
+  sInf { n : ℕ | ∃ d : Finset V, d.card = n ∧ ∀ v : V, ∃ u ∈ d, G.Adj v u }
+
+/-- The concrete graph has total domination number exactly 23. -/
+theorem totalDominationNumber_eq : totalDominationNumber = 23 := by
+  let S : Set ℕ := { n | ∃ d : Finset V, d.card = n ∧ ∀ v : V, ∃ u ∈ d, G.Adj v u }
+  have h23 : 23 ∈ S := totalDom_exact.1
+  change sInf S = 23
+  apply le_antisymm (Nat.sInf_le h23)
+  obtain ⟨d, hcard, hdom⟩ := Nat.sInf_mem (show S.Nonempty from ⟨23, h23⟩)
+  exact hcard ▸ totalDom_lower d hdom
+
+private def componentStep (v : V) : V :=
+  if v = 8 then 7 else if v = 9 then 8 else if v = 56 then 9 else v
+
+private theorem componentStep_mem : ∀ v : V, v ∈ N → componentStep v ∈ N := by
+  decide +kernel
+
+private theorem componentStep_edge :
+    ∀ v : V, v ∈ N → componentStep v = v ∨ G.Adj v (componentStep v) := by
+  decide +kernel
+
+private theorem componentStep_final :
+    ∀ v : V, v ∈ N → componentStep (componentStep (componentStep v)) = label v := by
+  decide +kernel
+
+private theorem label_mem_reps : ∀ v : V, v ∈ N → label v ∈ reps := by
+  decide +kernel
+
+private def componentStepH (v : (N : Set V)) : (N : Set V) :=
+  ⟨componentStep v.val, componentStep_mem v.val v.prop⟩
+
+private theorem componentStepH_reachable (v : (N : Set V)) :
+    H.Reachable v (componentStepH v) := by
+  rcases componentStep_edge v.val v.prop with h | h
+  · have he : componentStepH v = v := Subtype.ext h
+    rw [he]
+  · exact (show H.Adj v (componentStepH v) from h).reachable
+
+private theorem reps_surj :
+    Function.Surjective (fun v : reps =>
+      H.connectedComponentMk ⟨v.val, reps_in_N v.val v.prop⟩) := by
+  intro c
+  refine SimpleGraph.ConnectedComponent.ind ?_ c
+  intro v
+  let w : reps := ⟨label v.val, label_mem_reps v.val v.prop⟩
+  refine ⟨w, SimpleGraph.ConnectedComponent.eq.mpr ?_⟩
+  have h := (componentStepH_reachable v).trans
+    ((componentStepH_reachable (componentStepH v)).trans
+      (componentStepH_reachable (componentStepH (componentStepH v))))
+  have he : componentStepH (componentStepH (componentStepH v)) =
+      (⟨w.val, reps_in_N w.val w.prop⟩ : (N : Set V)) :=
+    Subtype.ext (componentStep_final v.val v.prop)
+  rw [he] at h
+  exact h.symm
+
+/-- The open-neighborhood induced subgraph has exactly 24 components. -/
+theorem components_exact : Nat.card H.ConnectedComponent = 24 := by
+  apply le_antisymm _ components_bound
+  have h := Nat.card_le_card_of_surjective _ reps_surj
+  have hc : reps.card = 24 := by decide +kernel
+  simpa only [Nat.card_eq_fintype_card, Fintype.card_coe, hc] using h
+
+/-- In the direct open-neighborhood formulation of #354, the two exact quantities
+are 23 (total domination) and 24 (neighborhood components); there are two centers. -/
+theorem counterexample_exact :
+    G.IsTree ∧ 2 < Fintype.card V ∧ G.center.ncard = 2 ∧
+      Nat.card (G.induce {v : V | ∃ u : V, G.degree u = 2 ∧ G.Adj u v}).ConnectedComponent = 24 ∧
+      (∃ d : Finset V, d.card = 23 ∧ ∀ v : V, ∃ u ∈ d, G.Adj v u) ∧
+      (∀ d : Finset V, (∀ v : V, ∃ u ∈ d, G.Adj v u) → 23 ≤ d.card) := by
+  have hn : (N : Set V) = {v : V | ∃ u : V, G.degree u = 2 ∧ G.Adj u v} := by
+    ext v
+    exact N_exact v
+  exact ⟨tree, by decide, center_ncard, hn ▸ components_exact, totalDom_exact⟩
+
+end Wowii354
+
+#print axioms Wowii354.totalDom_exact
+#print axioms Wowii354.totalDominationNumber_eq
+#print axioms Wowii354.components_exact
+#print axioms Wowii354.counterexample_exact
